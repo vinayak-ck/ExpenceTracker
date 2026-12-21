@@ -1,0 +1,36 @@
+"use client";
+
+import { useState } from "react";
+import { deleteTransaction } from "./actions";
+
+export default function DeleteButton({ id }: { id: string }) {
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (
+      !confirm(
+        "Delete this transaction? The wallet balance will be reversed. If it came from an investment (SIP, top-up or withdrawal), that investment entry is undone too."
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    const res = await deleteTransaction(new FormData(e.currentTarget));
+    setBusy(false);
+    if (res.error) alert(res.error);
+    else if (res.note) alert(res.note);
+  }
+
+  return (
+    <form onSubmit={onSubmit}>
+      <input type="hidden" name="id" value={id} />
+      <button
+        disabled={busy}
+        className="text-red-600 text-sm border border-red-300 rounded-lg px-2 py-1 disabled:opacity-50"
+      >
+        {busy ? "..." : "Delete"}
+      </button>
+    </form>
+  );
+}

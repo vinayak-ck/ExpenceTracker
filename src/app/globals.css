@@ -1,26 +1,35 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: #f9fafb;
+  color: #111827;
   font-family: Arial, Helvetica, sans-serif;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+summary {
+  padding: 0.4rem 0;
+}
+
+/* bigger tap targets on phones and tablets */
+@media (pointer: coarse) {
+  button:not([aria-label]),
+  select,
+  input:not([type="checkbox"]):not([type="hidden"]) {
+    min-height: 42px;
+  }
 }
