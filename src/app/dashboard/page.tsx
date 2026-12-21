@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { inr } from "@/lib/format";
+import { inr, inrParts } from "@/lib/format";
 import { loadInvestmentSummary } from "@/lib/investments";
 import Charts from "./Charts";
 import { InvestmentLine, AllocationPie } from "./investments/GrowthCharts";
@@ -11,6 +12,7 @@ type CatRow = { name: string; total: number | string };
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY = 86400000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SHARE_COLORS = ["#ffffff", "#8fd1b0", "#e6c36e", "#b3a9f2", "#f0a08f", "#7cc3cf"];
 
 const RANGES = [
   { key: "1m", label: "This month" },
@@ -32,6 +34,12 @@ export default async function DashboardPage({
   const supabase = await createClient();
 
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const longDate = new Date().toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Kolkata",
+  });
   const [y, m] = today.split("-").map(Number);
   const monthStart = (back: number) => ymd(Date.UTC(y, m - 1 - back, 1));
 
@@ -122,7 +130,17 @@ export default async function DashboardPage({
     value: Number(c.total),
   }));
 
-  const total = (wallets ?? []).reduce((s, w) => s + Number(w.balance), 0);
+  const walletList = (wallets ?? []).map((w, i) => ({
+    id: w.id as string,
+    name: w.name as string,
+    type: w.type as string,
+    balance: Number(w.balance),
+    color: SHARE_COLORS[i % SHARE_COLORS.length],
+  }));
+  const total = walletList.reduce((s, w) => s + w.balance, 0);
+  const positiveTotal = walletList.reduce((s, w) => s + Math.max(w.balance, 0), 0);
+  const t = inrParts(total);
+
   const toReceive = (loans ?? [])
     .filter((l) => l.direction === "lent")
     .reduce((s, l) => s + Number(l.amount), 0);
@@ -133,121 +151,194 @@ export default async function DashboardPage({
   const gainColor = inv.totalGain >= 0 ? "text-green-600" : "text-red-600";
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Dashboard</h1>
-
-      <div className="bg-black text-white rounded-2xl p-5">
-        <p className="text-sm opacity-70">Total balance (all wallets)</p>
-        <p className="text-3xl font-bold break-words">{inr(total)}</p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl">Overview</h1>
+          <p className="text-sm text-gray-500">{longDate}</p>
+        </div>
+        <Link
+          href="/dashboard/transactions"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white"
+        >
+          <Plus size={16} />
+          Add transaction
+        </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {(wallets ?? []).map((w) => (
-          <div key={w.id} className="bg-white rounded-2xl shadow p-4">
-            <p className="text-xs uppercase text-gray-500">{w.type}</p>
-            <p className="font-semibold">{w.name}</p>
-            <p className="text-lg">{inr(w.balance)}</p>
+      {/* balance */}
+      <section className="rounded-[20px] bg-brand p-5 text-white sm:p-7">
+        <p className="text-sm text-white/70">Total balance</p>
+        <p className="figure mt-1 text-4xl font-semibold break-words sm:text-5xl">
+          {t.sign}₹{t.whole}
+          <span className="text-xl text-white/60 sm:text-2xl">.{t.paise}</span>
+        </p>
+
+        {positiveTotal > 0 && (
+          <div
+            className="mt-5 flex h-2 overflow-hidden rounded-full bg-white/15"
+            role="img"
+            aria-label="Share of each wallet in the total balance"
+          >
+            {walletList
+              .filter((w) => w.balance > 0)
+              .map((w) => (
+                <div
+                  key={w.id}
+                  style={{
+                    width: `${(w.balance / positiveTotal) * 100}%`,
+                    backgroundColor: w.color,
+                  }}
+                />
+              ))}
           </div>
-        ))}
-      </div>
-      {(wallets ?? []).length === 0 && (
-        <p className="text-gray-500">No wallets yet. Create one in the Wallets tab.</p>
-      )}
+        )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white rounded-2xl shadow p-4">
-          <p className="text-xs text-gray-500">Income · {rangeLabel}</p>
-          <p className="text-lg font-semibold text-green-600 break-words">{inr(rangeIncome)}</p>
-        </div>
-        <div className="bg-white rounded-2xl shadow p-4">
-          <p className="text-xs text-gray-500">Expense · {rangeLabel}</p>
-          <p className="text-lg font-semibold text-red-600 break-words">{inr(rangeExpense)}</p>
-        </div>
-        <Link href="/dashboard/loans" className="bg-white rounded-2xl shadow p-4">
-          <p className="text-xs text-gray-500">To receive (lent)</p>
-          <p className="text-lg font-semibold break-words">{inr(toReceive)}</p>
-        </Link>
-        <Link href="/dashboard/loans" className="bg-white rounded-2xl shadow p-4">
-          <p className="text-xs text-gray-500">To pay (borrowed)</p>
-          <p className="text-lg font-semibold break-words">{inr(toPay)}</p>
-        </Link>
-      </div>
+        {walletList.length > 0 ? (
+          <ul className="mt-4 divide-y divide-white/15">
+            {walletList.map((w) => (
+              <li key={w.id} className="flex items-center justify-between gap-3 py-2.5">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: w.color }}
+                  />
+                  <span className="truncate text-sm font-medium">{w.name}</span>
+                  <span className="text-xs text-white/60 capitalize">{w.type}</span>
+                </span>
+                <span className="text-sm whitespace-nowrap">{inr(w.balance)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-white/80">
+            No wallets yet.{" "}
+            <Link href="/dashboard/wallets" className="underline">
+              Add your first wallet
+            </Link>{" "}
+            to start tracking.
+          </p>
+        )}
+      </section>
 
-      <div className="bg-white rounded-2xl shadow p-4 space-y-3">
-        <p className="text-sm font-medium">Show income and expense for</p>
-        <div className="flex flex-wrap gap-2">
-          {RANGES.map((r) => (
-            <Link
-              key={r.key}
-              href={`/dashboard?range=${r.key}`}
-              className={`rounded-full border px-3 py-1 text-sm ${
-                rangeKey === r.key ? "bg-black text-white border-black" : "hover:bg-gray-100"
-              }`}
-            >
-              {r.label}
-            </Link>
-          ))}
+      {/* income, expense and loans */}
+      <section className="overflow-hidden rounded-2xl bg-white shadow">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <h2 className="font-semibold">Income and expense</h2>
+            <p className="text-xs text-gray-500">{rangeLabel}</p>
+          </div>
+          <div className="max-w-full overflow-x-auto">
+            <div className="inline-flex gap-1 rounded-lg bg-gray-100 p-1 whitespace-nowrap">
+              {RANGES.map((r) => (
+                <Link
+                  key={r.key}
+                  href={`/dashboard?range=${r.key}`}
+                  className={`rounded-md px-3 py-1.5 text-sm ${
+                    rangeKey === r.key
+                      ? "bg-white font-semibold shadow-sm"
+                      : "text-gray-600 hover:text-brand"
+                  }`}
+                >
+                  {r.label}
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
-        <form method="get" className="flex flex-wrap items-end gap-2">
-          <label className="text-sm">
-            From
-            <input
-              type="date"
-              name="from"
-              defaultValue={from}
-              className="block border rounded-lg px-3 py-2"
-            />
-          </label>
-          <label className="text-sm">
-            To
-            <input
-              type="date"
-              name="to"
-              defaultValue={to}
-              className="block border rounded-lg px-3 py-2"
-            />
-          </label>
-          <button className="bg-black text-white rounded-lg px-4 py-2">Apply</button>
-        </form>
-      </div>
+
+        <div className="grid grid-cols-2 gap-px bg-gray-200 md:grid-cols-4">
+          <div className="bg-white p-4">
+            <p className="text-sm text-gray-500">Income</p>
+            <p className="figure mt-0.5 text-xl font-semibold break-words text-green-600">
+              {inr(rangeIncome)}
+            </p>
+          </div>
+          <div className="bg-white p-4">
+            <p className="text-sm text-gray-500">Expense</p>
+            <p className="figure mt-0.5 text-xl font-semibold break-words text-red-600">
+              {inr(rangeExpense)}
+            </p>
+          </div>
+          <Link href="/dashboard/loans" className="bg-white p-4 hover:bg-gray-50">
+            <p className="text-sm text-gray-500">To receive</p>
+            <p className="figure mt-0.5 text-xl font-semibold break-words">{inr(toReceive)}</p>
+          </Link>
+          <Link href="/dashboard/loans" className="bg-white p-4 hover:bg-gray-50">
+            <p className="text-sm text-gray-500">To pay</p>
+            <p className="figure mt-0.5 text-xl font-semibold break-words">{inr(toPay)}</p>
+          </Link>
+        </div>
+
+        <details className="border-t px-4 py-1">
+          <summary className="text-sm text-blue-600">Custom dates</summary>
+          <form method="get" className="flex flex-wrap items-end gap-2 pt-2 pb-3">
+            <label className="text-sm">
+              From
+              <input
+                type="date"
+                name="from"
+                defaultValue={from}
+                className="block rounded-lg border px-3 py-2"
+              />
+            </label>
+            <label className="text-sm">
+              To
+              <input
+                type="date"
+                name="to"
+                defaultValue={to}
+                className="block rounded-lg border px-3 py-2"
+              />
+            </label>
+            <button className="rounded-lg bg-brand px-4 py-2 text-white">Apply</button>
+          </form>
+        </details>
+      </section>
 
       <Charts bars={bars} categories={categories} rangeLabel={rangeLabel} />
 
       {inv.investments.length > 0 && (
-        <div className="space-y-3">
+        <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold">Investments</h2>
-            <Link href="/dashboard/investments" className="text-sm underline">
+            <h2 className="text-lg font-semibold">Investments</h2>
+            <Link href="/dashboard/investments" className="text-sm text-blue-600 underline">
               Manage
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-white rounded-2xl shadow p-4">
-              <p className="text-xs text-gray-500">Invested</p>
-              <p className="text-lg font-semibold break-words">{inr(inv.totalInvested)}</p>
-            </div>
-            <div className="bg-white rounded-2xl shadow p-4">
-              <p className="text-xs text-gray-500">Current value</p>
-              <p className="text-lg font-semibold break-words">{inr(inv.totalValue)}</p>
-            </div>
-            <div className="bg-white rounded-2xl shadow p-4">
-              <p className="text-xs text-gray-500">Profit / Loss</p>
-              <p className={`text-lg font-semibold break-words ${gainColor}`}>
-                {inr(inv.totalGain)}
-              </p>
-              <p className={`text-xs ${gainColor}`}>
-                {inv.totalPct >= 0 ? "+" : ""}
-                {inv.totalPct.toFixed(2)}%
-              </p>
+          <div className="overflow-hidden rounded-2xl bg-white shadow">
+            <div className="grid grid-cols-1 gap-px bg-gray-200 sm:grid-cols-3">
+              <div className="bg-white p-4">
+                <p className="text-sm text-gray-500">Invested</p>
+                <p className="figure mt-0.5 text-xl font-semibold break-words">
+                  {inr(inv.totalInvested)}
+                </p>
+              </div>
+              <div className="bg-white p-4">
+                <p className="text-sm text-gray-500">Current value</p>
+                <p className="figure mt-0.5 text-xl font-semibold break-words">
+                  {inr(inv.totalValue)}
+                </p>
+              </div>
+              <div className="bg-white p-4">
+                <p className="text-sm text-gray-500">Profit or loss</p>
+                <p className={`figure mt-0.5 text-xl font-semibold break-words ${gainColor}`}>
+                  {inr(inv.totalGain)}
+                  <span className="ml-2 text-sm font-medium">
+                    {inv.totalPct >= 0 ? "+" : ""}
+                    {inv.totalPct.toFixed(2)}%
+                  </span>
+                </p>
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <InvestmentLine series={inv.series} />
             <AllocationPie data={inv.byType} />
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

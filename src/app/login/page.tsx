@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AuthShell from "@/components/AuthShell";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -75,82 +76,123 @@ export default function LoginPage() {
     }
   }
 
-  const input = "w-full border rounded-lg px-3 py-2";
+  const input = "w-full rounded-lg border px-3 py-2.5";
+  const label = "mb-1 block text-sm font-medium text-gray-700";
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <form onSubmit={submit} className="w-full max-w-sm bg-white rounded-2xl shadow p-6 space-y-3">
-        <h1 className="text-2xl font-bold text-center">Expense Tracker</h1>
-        <p className="text-sm text-gray-500 text-center">
-          {mode === "login" ? "Log in to your account" : "Create your account"}
-        </p>
+    <AuthShell
+      title={mode === "login" ? "Welcome back" : "Create your account"}
+      subtitle={
+        mode === "login"
+          ? "Log in to see your money."
+          : "You start with default categories and a Cash wallet. Change anything later."
+      }
+    >
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
+        {(["login", "signup"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => switchMode(m)}
+            className={`rounded-md py-2 text-sm ${
+              mode === m ? "bg-white font-semibold shadow-sm" : "text-gray-600"
+            }`}
+          >
+            {m === "login" ? "Log in" : "Create account"}
+          </button>
+        ))}
+      </div>
 
+      <form onSubmit={submit} className="space-y-4">
         {mode === "signup" && (
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            className={input}
-            maxLength={60}
-          />
+          <div>
+            <label className={label} htmlFor="name">
+              Name
+            </label>
+            <input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className={input}
+              maxLength={60}
+              autoComplete="name"
+            />
+          </div>
         )}
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className={input}
-          required
-        />
-        <input
-          type="password"
-          placeholder={mode === "signup" ? "Password (min 8 characters)" : "Password"}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className={input}
-          required
-        />
-        {mode === "signup" && (
+
+        <div>
+          <label className={label} htmlFor="email">
+            Email
+          </label>
           <input
-            type="password"
-            placeholder="Repeat password"
-            value={password2}
-            onChange={(e) => setPassword2(e.target.value)}
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className={input}
+            autoComplete="email"
             required
           />
+        </div>
+
+        <div>
+          <label className={label} htmlFor="password">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={input}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+            placeholder={mode === "signup" ? "At least 8 characters" : undefined}
+            required
+          />
+        </div>
+
+        {mode === "signup" && (
+          <div>
+            <label className={label} htmlFor="password2">
+              Repeat password
+            </label>
+            <input
+              id="password2"
+              type="password"
+              value={password2}
+              onChange={(e) => setPassword2(e.target.value)}
+              className={input}
+              autoComplete="new-password"
+              required
+            />
+          </div>
         )}
 
         {mode === "login" && (
           <p className="text-right text-sm">
-            <Link href="/forgot-password" className="underline text-gray-600">
+            <Link href="/forgot-password" className="text-blue-600 underline">
               Forgot password?
             </Link>
           </p>
         )}
 
-        {error && <p className="text-red-600 text-sm">{error}</p>}
-        {info && <p className="text-green-700 text-sm">{info}</p>}
+        {error && (
+          <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-600">
+            {error}
+          </p>
+        )}
+        {info && (
+          <p className="rounded-lg border bg-brand-soft px-3 py-2 text-sm text-brand">{info}</p>
+        )}
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-black text-white rounded-lg py-2 disabled:opacity-50"
+          className="w-full rounded-lg bg-brand py-2.5 text-white disabled:opacity-50"
         >
           {loading ? "Please wait..." : mode === "login" ? "Log in" : "Create account"}
         </button>
-
-        <p className="text-sm text-center text-gray-600">
-          {mode === "login" ? "New here?" : "Already have an account?"}{" "}
-          <button
-            type="button"
-            onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-            className="underline"
-          >
-            {mode === "login" ? "Create account" : "Log in"}
-          </button>
-        </p>
       </form>
-    </main>
+    </AuthShell>
   );
 }

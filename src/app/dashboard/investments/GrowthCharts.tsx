@@ -19,8 +19,8 @@ import {
 } from "recharts";
 
 export const COLORS = [
-  "#3b82f6", "#f59e0b", "#16a34a", "#8b5cf6", "#ef4444",
-  "#14b8a6", "#ec4899", "#6b7280", "#84cc16", "#06b6d4", "#f97316",
+  "#0f4c3a", "#5146c4", "#c08a1e", "#b93b2b", "#2e8f9a",
+  "#8e5ba8", "#7a8f3a", "#8e8aa6", "#d9783b", "#3c6e9e", "#b5527a",
 ];
 
 export const fmt = (v: unknown) =>

@@ -1,17 +1,125 @@
 @import "tailwindcss";
 
-:root {
-  color-scheme: light;
+@theme inline {
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
+@theme {
+  --color-brand: #0f4c3a;
+  --color-brand-hover: #0b3a2c;
+  --color-brand-soft: #e3f0e9;
+  --color-ink: #23222f;
+
+  /* neutrals, slightly lavender */
+  --color-gray-50: #f6f5fa;
+  --color-gray-100: #eeedf5;
+  --color-gray-200: #e1dfec;
+  --color-gray-300: #cdcadf;
+  --color-gray-400: #a19db7;
+  --color-gray-500: #6f6b86;
+  --color-gray-600: #55526b;
+  --color-gray-700: #3f3d53;
+  --color-gray-800: #2a2939;
+  --color-gray-900: #1a1926;
+
+  /* money in / out and tags */
+  --color-green-100: #dcf0e4;
+  --color-green-600: #1f7a52;
+  --color-green-700: #17623f;
+  --color-green-800: #134f35;
+  --color-red-50: #fbeeec;
+  --color-red-300: #e4a79d;
+  --color-red-600: #b93b2b;
+  --color-blue-100: #e8e5fb;
+  --color-blue-600: #5146c4;
+  --color-blue-800: #3a3298;
+  --color-purple-100: #f6ecd0;
+  --color-purple-800: #7a5a0e;
+  --color-yellow-50: #fbf6e6;
+  --color-yellow-200: #eddfa6;
+  --color-amber-700: #8a5a0b;
+
+  --radius-lg: 0.625rem;
+  --radius-2xl: 0.875rem;
 }
 
-body {
-  background: #f9fafb;
-  color: #111827;
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-gray-200);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-gray-50);
+    color: var(--color-ink);
+    font-variant-numeric: lining-nums tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  th {
+    font-weight: 500;
+    color: var(--color-gray-500);
+  }
+
+  button {
+    font-weight: 500;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-brand-soft);
+  }
+}
+
+/* Panels in the app use the class "shadow": draw them as a hairline instead of a soft glow */
+.shadow {
+  box-shadow: 0 0 0 1px var(--color-gray-200), 0 1px 2px rgb(31 27 60 / 0.04);
+}
+
+/* money figures */
+.figure {
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+/* form controls */
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select,
+textarea {
+  background-color: #fff;
+  border-color: var(--color-gray-300);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px rgb(15 76 58 / 0.15);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-brand);
 }
 
 input,
@@ -23,6 +131,21 @@ textarea {
 
 summary {
   padding: 0.4rem 0;
+  cursor: pointer;
+}
+
+/* buttons and link-buttons */
+button.bg-brand:hover:not(:disabled),
+a.bg-brand:hover {
+  background-color: var(--color-brand-hover);
+}
+
+button.border:not(.bg-brand):hover:not(:disabled) {
+  background-color: var(--color-gray-100);
+}
+
+button:disabled {
+  cursor: not-allowed;
 }
 
 /* bigger tap targets on phones and tablets */
@@ -31,5 +154,11 @@ summary {
   select,
   input:not([type="checkbox"]):not([type="hidden"]) {
     min-height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }

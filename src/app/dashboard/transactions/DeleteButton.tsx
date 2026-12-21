@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { deleteTransaction } from "./actions";
 
 export default function DeleteButton({ id }: { id: string }) {
@@ -26,10 +27,12 @@ export default function DeleteButton({ id }: { id: string }) {
     <form onSubmit={onSubmit}>
       <input type="hidden" name="id" value={id} />
       <button
+        aria-label="Delete transaction"
+        title="Delete"
         disabled={busy}
-        className="text-red-600 text-sm border border-red-300 rounded-lg px-2 py-1 disabled:opacity-50"
+        className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-red-600 disabled:opacity-50"
       >
-        {busy ? "..." : "Delete"}
+        <Trash2 size={16} />
       </button>
     </form>
   );

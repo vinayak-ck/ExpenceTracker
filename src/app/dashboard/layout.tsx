@@ -1,6 +1,9 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import NavLinks from "./NavLinks";
+import Brand from "@/components/Brand";
+import Sidebar from "./Sidebar";
+import MobileNav from "./MobileNav";
 
 export default async function DashboardLayout({
   children,
@@ -16,24 +19,31 @@ export default async function DashboardLayout({
   const name =
     (user.user_metadata?.full_name as string | undefined) ||
     user.email?.split("@")[0] ||
-    "";
+    "You";
+  const initial = name.slice(0, 1).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-10 bg-white border-b">
-        <div className="max-w-5xl mx-auto px-3 py-2 flex items-center gap-3">
-          <NavLinks />
-          <span className="hidden md:block text-sm text-gray-500 whitespace-nowrap">
-            Hi, {name}
-          </span>
-          <form action="/auth/signout" method="post">
-            <button className="border rounded-lg px-3 py-1 text-sm whitespace-nowrap">
-              Log out
-            </button>
-          </form>
-        </div>
+    <div className="min-h-screen">
+      <Sidebar name={name} email={user.email ?? ""} />
+
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-white/90 px-4 backdrop-blur md:hidden">
+        <Brand />
+        <Link
+          href="/dashboard/profile"
+          aria-label="Profile"
+          className="grid h-8 w-8 place-items-center rounded-full bg-brand text-sm font-semibold text-white"
+        >
+          {initial}
+        </Link>
       </header>
-      <main className="max-w-5xl mx-auto p-3 sm:p-4">{children}</main>
+
+      <div className="md:pl-60">
+        <main className="mx-auto max-w-5xl px-4 py-5 pb-28 md:px-8 md:py-8 md:pb-10">
+          {children}
+        </main>
+      </div>
+
+      <MobileNav />
     </div>
   );
 }

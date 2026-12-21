@@ -13,6 +13,9 @@ type Txn = {
   categories: { name: string } | null;
 };
 
+const DAY = 86400000;
+const LIMIT = 50;
+
 export default async function TransactionsPage() {
   const supabase = await createClient();
 
@@ -25,47 +28,81 @@ export default async function TransactionsPage() {
         .select("id, type, amount, note, txn_date, wallets(name), categories(name)")
         .order("txn_date", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(50),
+        .limit(LIMIT),
     ]);
 
   const txns = (txnsRaw ?? []) as unknown as Txn[];
 
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const yesterday = new Date(Date.parse(today) - DAY).toISOString().slice(0, 10);
+
+  const dayLabel = (d: string) =>
+    d === today
+      ? "Today"
+      : d === yesterday
+      ? "Yesterday"
+      : new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+
+  const groups = new Map<string, Txn[]>();
+  for (const t of txns) {
+    const list = groups.get(t.txn_date) ?? [];
+    list.push(t);
+    groups.set(t.txn_date, list);
+  }
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Transactions</h1>
+    <div className="space-y-5">
+      <h1 className="text-2xl sm:text-3xl">Transactions</h1>
 
       <TransactionForm wallets={wallets ?? []} categories={categories ?? []} />
 
-      <div className="bg-white rounded-2xl shadow divide-y">
-        {txns.map((t) => (
-          <div key={t.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-medium">
-                {t.categories?.name ?? "Uncategorised"}
-                <span className="text-gray-500 font-normal"> · {t.wallets?.name}</span>
-              </p>
-              <p className="text-xs text-gray-500">
-                {t.txn_date}
-                {t.note ? ` · ${t.note}` : ""}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <p
-                className={`font-semibold ${
-                  t.type === "income" ? "text-green-600" : "text-red-600"
-                }`}
-              >
-                {t.type === "income" ? "+" : "-"}
-                {inr(t.amount)}
-              </p>
-              <DeleteButton id={t.id} />
-            </div>
-          </div>
-        ))}
-        {txns.length === 0 && (
-          <p className="p-4 text-gray-500">No transactions yet.</p>
-        )}
-      </div>
+      {txns.length === 0 ? (
+        <p className="rounded-2xl bg-white p-6 text-center text-gray-500 shadow">
+          Nothing here yet. Add your first transaction above.
+        </p>
+      ) : (
+        <div className="space-y-5">
+          {Array.from(groups, ([date, items]) => (
+            <section key={date}>
+              <h2 className="mb-1.5 px-1 text-sm font-medium text-gray-500">{dayLabel(date)}</h2>
+              <ul className="divide-y rounded-2xl bg-white shadow">
+                {items.map((t) => (
+                  <li key={t.id} className="flex items-center gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">
+                        {t.categories?.name ?? "Uncategorised"}
+                      </p>
+                      <p className="truncate text-sm text-gray-500">
+                        {t.wallets?.name}
+                        {t.note ? `, ${t.note}` : ""}
+                      </p>
+                    </div>
+                    <p
+                      className={`font-semibold whitespace-nowrap ${
+                        t.type === "income" ? "text-green-600" : "text-red-600"
+                      }`}
+                    >
+                      {t.type === "income" ? "+" : "-"}
+                      {inr(t.amount)}
+                    </p>
+                    <DeleteButton id={t.id} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {txns.length === LIMIT && (
+            <p className="text-center text-sm text-gray-500">
+              Showing the latest {LIMIT} transactions. Use Reports for older ones.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
