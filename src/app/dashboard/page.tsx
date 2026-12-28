@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { inr, inrParts } from "@/lib/format";
 import { loadInvestmentSummary } from "@/lib/investments";
 import Charts from "./Charts";
+import PlanWidgets from "./PlanWidgets";
 import { InvestmentLine, AllocationPie } from "./investments/GrowthCharts";
 
 type TotalRow = { bucket: string; income: number | string; expense: number | string };
@@ -295,6 +296,8 @@ export default async function DashboardPage({
           </form>
         </details>
       </section>
+
+      <PlanWidgets today={today} />
 
       <Charts bars={bars} categories={categories} rangeLabel={rangeLabel} />
 
