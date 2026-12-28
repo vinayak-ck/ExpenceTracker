@@ -21,10 +21,11 @@ export default async function DashboardLayout({
     user.email?.split("@")[0] ||
     "You";
   const initial = name.slice(0, 1).toUpperCase();
+  const isAdmin = user.app_metadata?.role === "admin";
 
   return (
     <div className="min-h-screen">
-      <Sidebar name={name} email={user.email ?? ""} />
+      <Sidebar name={name} email={user.email ?? ""} isAdmin={isAdmin} />
 
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-white/90 px-4 backdrop-blur md:hidden">
         <Brand />
@@ -43,7 +44,7 @@ export default async function DashboardLayout({
         </main>
       </div>
 
-      <MobileNav />
+      <MobileNav isAdmin={isAdmin} />
     </div>
   );
 }

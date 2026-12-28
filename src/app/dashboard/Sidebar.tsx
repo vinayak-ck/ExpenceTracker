@@ -4,9 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import Brand from "@/components/Brand";
-import { NAV } from "./nav";
+import { NAV, ADMIN_NAV } from "./nav";
 
-export default function Sidebar({ name, email }: { name: string; email: string }) {
+export default function Sidebar({
+  name,
+  email,
+  isAdmin = false,
+}: {
+  name: string;
+  email: string;
+  isAdmin?: boolean;
+}) {
   const pathname = usePathname();
 
   return (
@@ -16,7 +24,7 @@ export default function Sidebar({ name, email }: { name: string; email: string }
       </div>
 
       <nav className="flex-1 space-y-0.5 px-3" aria-label="Main">
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {(isAdmin ? [...NAV, ADMIN_NAV] : NAV).map(({ href, label, icon: Icon }) => {
           const active = href === "/dashboard" ? pathname === href : pathname.startsWith(href);
           return (
             <Link

@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ellipsis, LogOut } from "lucide-react";
-import { NAV, MOBILE_PRIMARY } from "./nav";
+import { NAV, MOBILE_PRIMARY, ADMIN_NAV } from "./nav";
 
-export default function MobileNav() {
+export default function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -14,7 +14,9 @@ export default function MobileNav() {
     href === "/dashboard" ? pathname === href : pathname.startsWith(href);
 
   const primary = NAV.filter((n) => MOBILE_PRIMARY.includes(n.href));
-  const more = NAV.filter((n) => !MOBILE_PRIMARY.includes(n.href));
+  const more = [...NAV, ...(isAdmin ? [ADMIN_NAV] : [])].filter(
+    (n) => !MOBILE_PRIMARY.includes(n.href)
+  );
   const moreActive = more.some((n) => isActive(n.href));
 
   const itemCls = (active: boolean) =>

@@ -6,6 +6,7 @@ import {
   HandCoins,
   FileText,
   UserRound,
+  ShieldCheck,
 } from "lucide-react";
 
 export const NAV = [
@@ -25,3 +26,5 @@ export const MOBILE_PRIMARY = [
   "/dashboard/transactions",
   "/dashboard/investments",
 ];
+
+export const ADMIN_NAV = { href: "/dashboard/admin", label: "Admin", icon: ShieldCheck };
