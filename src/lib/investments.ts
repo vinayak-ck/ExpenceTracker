@@ -37,7 +37,14 @@ export type Entry = {
   kind: string;
   cost_removed: number | string | null;
 };
-type Val = { investment_id: string; value_date: string; current_value: number | string };
+type Val = {
+  investment_id: string;
+  value_date: string;
+  current_value: number | string;
+  nav?: number | string | null;
+  nav_date?: string | null;
+  updated_at?: string | null;
+};
 
 export type InvRow = {
   inv: Inv;
@@ -49,6 +56,7 @@ export type InvRow = {
   realized: number; // profit/loss already booked by withdrawals
   costRemoved: number;
   entries: Entry[];
+  lastUpdate: { nav: number | null; navDate: string | null; updatedAt: string | null } | null;
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -73,7 +81,7 @@ export async function loadInvestmentSummary(supabase: SupabaseClient, asOf: stri
       .select("id, investment_id, amount, entry_date, kind, cost_removed"),
     supabase
       .from("investment_values")
-      .select("investment_id, value_date, current_value")
+            .select("investment_id, value_date, current_value, nav, nav_date, updated_at")
       .order("value_date", { ascending: true }),
   ]);
 
@@ -98,6 +106,15 @@ export async function loadInvestmentSummary(supabase: SupabaseClient, asOf: stri
     const { invested, value } = valueOn(i.id, asOf);
     const hasValue = vals.some((v) => v.investment_id === i.id && v.value_date <= asOf);
     const gain = r2(value - invested);
+    const snaps = vals.filter((v) => v.investment_id === i.id && v.value_date <= asOf);
+    const lastSnap = snaps[snaps.length - 1];
+    const lastUpdate = lastSnap
+      ? {
+          nav: lastSnap.nav != null ? Number(lastSnap.nav) : null,
+          navDate: lastSnap.nav_date ?? null,
+          updatedAt: lastSnap.updated_at ?? null,
+        }
+      : null;
     const wd = entries.filter(
       (e) => e.investment_id === i.id && e.kind === "withdraw" && e.entry_date <= asOf
     );
@@ -115,6 +132,7 @@ export async function loadInvestmentSummary(supabase: SupabaseClient, asOf: stri
       entries: entries
         .filter((e) => e.investment_id === i.id)
         .sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1)),
+      lastUpdate,
     };
   });
 

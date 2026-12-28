@@ -166,7 +166,15 @@ export async function setCurrentValue(formData: FormData) {
 
   const supabase = await createClient();
   const { error } = await supabase.from("investment_values").upsert(
-    { investment_id: id, value_date: todayIST(), current_value: value, source: "manual" },
+    {
+      investment_id: id,
+      value_date: todayIST(),
+      current_value: value,
+      source: "manual",
+      nav: null,
+      nav_date: null,
+      updated_at: new Date().toISOString(),
+    },
     { onConflict: "investment_id,value_date" }
   );
   if (error) console.error("setCurrentValue error:", error);
@@ -303,4 +311,75 @@ export async function undoEntry(
   if (entry?.investment_id) await refreshOne(supabase, entry.investment_id, todayIST());
   revalidatePath("/dashboard", "layout");
   return { note: typeof data === "string" ? data : "" };
+}
+
+const REFRESH_COOLDOWN_MS = 20000;
+
+// id given = refresh one fund; no id = refresh every auto-tracked fund
+export async function refreshValues(
+  formData: FormData
+): Promise<{ error?: string; message?: string }> {
+  const id = String(formData.get("id") ?? "");
+  const supabase = await createClient();
+  const today = todayIST();
+
+  let query = supabase
+    .from("investments")
+    .select("id, user_id, scheme_code, units")
+    .not("scheme_code", "is", null);
+  if (id) query = query.eq("id", id);
+
+  const { data: tracked, error } = await query;
+  if (error) return { error: error.message };
+  if (!tracked || tracked.length === 0) {
+    return { error: "No auto-tracked funds to refresh. Turn on auto NAV tracking first." };
+  }
+
+  // pressing again within a few seconds does not call the price service again
+  const { data: recent } = await supabase
+    .from("investment_values")
+    .select("investment_id, updated_at")
+    .eq("value_date", today)
+    .in(
+      "investment_id",
+      tracked.map((t) => t.id)
+    );
+  const now = Date.now();
+  const fresh = new Set(
+    (recent ?? [])
+      .filter((r) => r.updated_at && now - new Date(r.updated_at).getTime() < REFRESH_COOLDOWN_MS)
+      .map((r) => r.investment_id)
+  );
+
+  let updated = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const inv of tracked) {
+    if (fresh.has(inv.id)) {
+      skipped++;
+      continue;
+    }
+    try {
+      if (await refreshInvestment(supabase, inv, today)) updated++;
+      else failed++;
+    } catch (e) {
+      console.error("NAV refresh failed for", inv.id, e);
+      failed++;
+    }
+  }
+
+  revalidatePath("/dashboard", "layout");
+
+  if (updated === 0 && failed === 0) {
+    return { message: "Already up to date. It was refreshed a moment ago." };
+  }
+  const parts: string[] = [];
+  if (updated) parts.push(`Updated ${updated} ${updated === 1 ? "fund" : "funds"}`);
+  if (skipped) parts.push(`${skipped} already fresh`);
+  if (failed) parts.push(`${failed} could not be updated`);
+
+  if (failed > 0 && updated === 0) {
+    return { error: `${parts.join(", ")}. Try again in a minute.` };
+  }
+  return { message: `${parts.join(", ")}.` };
 }

@@ -10,11 +10,12 @@ import {
   setCurrentValue,
   setTracking,
   stopTracking,
-  refreshAllValues,
 } from './actions';
 import DeleteInvButton from './DeleteInvButton';
 import WithdrawBlock from './WithdrawBlock';
 import HistoryBlock from './HistoryBlock';
+import RefreshButton from './RefreshButton';
+import PriceStrip from './PriceStrip';
 import SchemePicker from './SchemePicker'; // Restored missing import
 import { InvestmentLine, InvestmentBars, AllocationPie } from './GrowthCharts';
 
@@ -98,11 +99,24 @@ export default async function InvestmentsPage() {
         </b>
       </p>
 
-      {hasTracked && (
-        <form action={refreshAllValues}>
-          <button className="border rounded-lg px-3 py-2 text-sm">Refresh NAV values now</button>
-          <span className="text-xs text-gray-500 ml-2">Auto-updates once a day too.</span>
-        </form>
+      {investments.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow">
+          {hasTracked ? (
+            <>
+              <RefreshButton label="Refresh all prices" />
+              <p className="text-xs text-gray-500">
+                Fetches the latest NAV for your auto-tracked funds. The graph keeps one value per
+                day, so pressing it many times only replaces today&apos;s point.
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-gray-600">
+              Open a mutual fund below and choose &quot;Switch to auto NAV tracking&quot; to get live
+              prices and a refresh button. Other investments are updated by entering their current
+              value.
+            </p>
+          )}
+        </div>
       )}
 
       <form
@@ -212,7 +226,7 @@ export default async function InvestmentsPage() {
       </form>
 
       <div className="space-y-3">
-        {rows.map(({ inv: i, invested, value, hasValue, gain, gainPct, realized, entries }) => {
+          {rows.map(({ inv: i, invested, value, hasValue, gain, gainPct, realized, entries, lastUpdate }) => {
           const monthly = Number(i.monthly_amount);
           return (
             <div key={i.id} className="bg-white rounded-2xl shadow p-4">
@@ -264,7 +278,7 @@ export default async function InvestmentsPage() {
                   )}
                 </div>
               </div>
-
+              {i.scheme_code && <PriceStrip id={i.id} update={lastUpdate} />}
               <div className="flex gap-2 mt-3">
                 {monthly > 0 && (
                   <form action={toggleInvestment}>

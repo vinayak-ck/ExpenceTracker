@@ -12,6 +12,7 @@ const TABLES = [
   "investments",
   "investment_entries",
   "investment_values",
+  "transfers",
 ];
 
 async function fetchAll(supabase: SupabaseClient, table: string) {

@@ -50,3 +50,41 @@ export async function deleteTransaction(
   revalidatePath("/dashboard", "layout");
   return { note: typeof data === "string" ? data : "" };
 }
+
+export async function addTransfer(formData: FormData): Promise<{ error?: string }> {
+  const from = String(formData.get("from_wallet_id") ?? "");
+  const to = String(formData.get("to_wallet_id") ?? "");
+  const amount = Number(formData.get("amount"));
+  const date = String(formData.get("date") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (!from || !to) return { error: "Choose both wallets" };
+  if (from === to) return { error: "Choose two different wallets" };
+  if (!Number.isFinite(amount) || amount <= 0) return { error: "Enter a valid amount" };
+  if (!date) return { error: "Choose a date" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_transfer", {
+    p_from: from,
+    p_to: to,
+    p_amount: amount,
+    p_note: note || null,
+    p_date: date,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard", "layout");
+  return {};
+}
+
+export async function deleteTransfer(formData: FormData): Promise<{ error?: string }> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Transfer not found" };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_transfer", { p_id: id });
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard", "layout");
+  return {};
+}

@@ -77,6 +77,9 @@ export async function refreshInvestment(
       value_date: today,
       current_value: value,
       source: "auto",
+      nav: navs[0].nav,
+      nav_date: navs[0].date,
+      updated_at: new Date().toISOString(),
     },
     { onConflict: "investment_id,value_date" }
   );
