@@ -278,7 +278,9 @@ export default async function InvestmentsPage() {
                   )}
                 </div>
               </div>
-              {i.scheme_code && <PriceStrip id={i.id} update={lastUpdate} />}
+              {i.scheme_code && (
+                <PriceStrip id={i.id} update={lastUpdate} code={i.scheme_code} today={today} />
+              )}
               <div className="flex gap-2 mt-3">
                 {monthly > 0 && (
                   <form action={toggleInvestment}>

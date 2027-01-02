@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 
-type Result = { schemeCode: number; schemeName: string };
+type Result = {
+  schemeCode: number;
+  schemeName: string;
+  navDate?: string | null;
+  stale?: boolean;
+};
 
 export default function SchemePicker({
   defaultCode = "",
@@ -23,11 +28,7 @@ export default function SchemePicker({
       const data = await res.json();
       const list: Result[] = data.results ?? [];
       setResults(list);
-      setMsg(
-        list.length
-          ? ""
-          : data.error ?? "No funds found (type at least 3 letters)"
-      );
+      setMsg(list.length ? "" : data.error ?? "No funds found (type at least 3 letters)");
     } catch {
       setMsg("Search failed. You can still use manual value updates.");
     }
@@ -48,12 +49,12 @@ export default function SchemePicker({
             }
           }}
           placeholder="Search fund for auto NAV (e.g. UTI Nifty 50 direct growth)"
-          className="flex-1 border rounded-lg px-3 py-2"
+          className="flex-1 rounded-lg border px-3 py-2"
         />
         <button
           type="button"
           onClick={search}
-          className="border rounded-lg px-3 py-2 text-sm"
+          className="rounded-lg border px-3 py-2 text-sm"
         >
           Search
         </button>
@@ -62,21 +63,29 @@ export default function SchemePicker({
       {msg && <p className="text-xs text-gray-500">{msg}</p>}
 
       {results.length > 0 && (
-        <select
-          size={6}
-          className="w-full border rounded-lg px-2 py-1 text-sm"
-          onChange={(e) => {
-            const r = results.find((x) => String(x.schemeCode) === e.target.value);
-            setCode(e.target.value);
-            setName(r?.schemeName ?? "");
-          }}
-        >
-          {results.map((r) => (
-            <option key={r.schemeCode} value={r.schemeCode}>
-              {r.schemeName}
-            </option>
-          ))}
-        </select>
+        <>
+          <select
+            size={6}
+            className="w-full rounded-lg border px-2 py-1 text-sm"
+            onChange={(e) => {
+              const r = results.find((x) => String(x.schemeCode) === e.target.value);
+              setCode(e.target.value);
+              setName(r?.schemeName ?? "");
+            }}
+          >
+            {results.map((r) => (
+              <option key={r.schemeCode} value={r.schemeCode} disabled={r.stale}>
+                {r.schemeName}
+                {r.navDate ? ` (price from ${r.navDate})` : ""}
+                {r.stale ? " - no recent price" : ""}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-gray-500">
+            Greyed-out funds have no recent price (closed or merged). Direct Plan - Growth options
+            are listed first.
+          </p>
+        </>
       )}
 
       {code && (
